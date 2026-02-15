@@ -1,0 +1,10 @@
+# SDN Controller Dependencies
+ryu==4.34
+eventlet>=0.30.2
+
+# Network and Packet Analysis
+scapy>=2.4.5
+python-iptables>=1.0.0
+
+# Utility Libraries
+six>=1.16.0

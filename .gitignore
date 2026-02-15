@@ -1,0 +1,71 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+MANIFEST
+
+# Virtual Environment
+venv/
+ENV/
+env/
+.venv/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+
+# Mininet
+*.mn
+*.tmp
+
+# Logs and temporary files
+*.log
+/tmp/
+*.tmp
+*.bak
+
+# ML Models (comment out to include trained models)
+# ml/models/trained/*.pkl
+# ml/models/trained/*.pt
+# ml/models/trained/*.meta
+
+# Large datasets
+ml/data/datasets/*.csv
+
+# System files
+.env
+*.pid
+
+# Suricata
+/var/log/suricata/
+eve.json
+fast.log
+
+# Project specific
+/tmp/blocked_ips.txt
+/tmp/eve.json
+/tmp/ml_alerts.json
+/tmp/controller_commands.txt
+/tmp/alert_position.txt
+/tmp/suricata_port.txt

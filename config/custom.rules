@@ -1,0 +1,176 @@
+# Merged Custom Suricata Rules for IoT-SDN-IDS System
+# Combines original attack detection with IoT-specific threats
+
+# ============================================
+# ORIGINAL ICMP/TCP/UDP FLOOD DETECTION
+# ============================================
+
+# ICMP Flood Detection
+alert icmp any any -> any any (msg:"ICMP Flood Detected - High frequency pings"; \
+    icode:0; itype:8; \
+    threshold: type both, track by_src, count 20, seconds 10; \
+    priority:1; \
+    sid:1000001; rev:1; \
+    classtype:attempted-dos;)
+
+alert icmp any any -> 10.0.0.0/8 any (msg:"ICMP Flood to internal network"; \
+    icode:0; itype:8; \
+    threshold: type both, track by_src, count 25, seconds 10; \
+    priority:1; \
+    sid:1000002; rev:1; \
+    classtype:attempted-dos;)
+
+# TCP SYN Flood
+alert tcp any any -> any any (msg:"TCP SYN Flood Attack"; \
+    flags:S; \
+    threshold: type both, track by_src, count 50, seconds 10; \
+    priority:1; \
+    sid:1000010; rev:1; \
+    classtype:attempted-dos;)
+
+# UDP Flood
+alert udp any any -> any any (msg:"UDP Flood Attack"; \
+    threshold: type both, track by_src, count 100, seconds 10; \
+    priority:1; \
+    sid:1000020; rev:1; \
+    classtype:attempted-dos;)
+
+# ============================================
+# IOT DEVICE-TO-DEVICE ATTACKS
+# ============================================
+
+# IoT device flooding another IoT device
+alert icmp 10.0.1.0/24 any -> 10.0.1.0/24 any (msg:"IoT Device ICMP Flood - VLAN1"; \
+    icode:0; itype:8; \
+    threshold: type both, track by_src, count 15, seconds 10; \
+    priority:1; \
+    sid:2000001; rev:1; \
+    classtype:attempted-dos;)
+
+alert icmp 10.0.2.0/24 any -> 10.0.2.0/24 any (msg:"IoT Device ICMP Flood - VLAN2"; \
+    icode:0; itype:8; \
+    threshold: type both, track by_src, count 15, seconds 10; \
+    priority:1; \
+    sid:2000002; rev:1; \
+    classtype:attempted-dos;)
+
+# Cross-VLAN attack attempts
+alert tcp 10.0.1.0/24 any -> 10.0.2.0/24 any (msg:"Suspicious Cross-VLAN Traffic"; \
+    flags:S; \
+    threshold: type both, track by_src, count 20, seconds 30; \
+    priority:2; \
+    sid:2000003; rev:1; \
+    classtype:policy-violation;)
+
+# ============================================
+# NODE-RED VETH INTERFACE ATTACKS
+# ============================================
+
+# Flood from veth network to Mininet
+alert icmp 172.16.0.0/16 any -> 10.0.0.0/8 any (msg:"ICMP Flood from Node-RED veth"; \
+    icode:0; itype:8; \
+    threshold: type both, track by_src, count 20, seconds 10; \
+    priority:1; \
+    sid:2000010; rev:1; \
+    classtype:attempted-dos;)
+
+# Excessive HTTP requests from Node-RED
+alert http 172.16.0.0/16 any -> 10.0.0.0/8 any (msg:"HTTP Flood from Node-RED"; \
+    flow:to_server; \
+    threshold: type both, track by_src, count 50, seconds 10; \
+    priority:1; \
+    sid:2000011; rev:1; \
+    classtype:web-application-attack;)
+
+# Port scanning from veth network
+alert tcp 172.16.0.0/16 any -> 10.0.0.0/8 any (msg:"Port Scan from Node-RED Network"; \
+    flags:S; \
+    threshold: type both, track by_src, count 15, seconds 30; \
+    priority:1; \
+    sid:2000012; rev:1; \
+    classtype:attempted-recon;)
+
+# ============================================
+# IOT PROTOCOL-SPECIFIC ATTACKS
+# ============================================
+
+# MQTT Protocol Abuse (if used)
+alert tcp any any -> any 1883 (msg:"MQTT Connection Flood"; \
+    flags:S; \
+    threshold: type both, track by_src, count 30, seconds 10; \
+    priority:1; \
+    sid:2000020; rev:1; \
+    classtype:attempted-dos;)
+
+# HTTP Attacks on IoT Devices
+alert http any any -> 10.0.1.0/24 any (msg:"HTTP Attack on IoT Sensors"; \
+    flow:to_server; \
+    content:"../"; \
+    priority:1; \
+    sid:2000021; rev:1; \
+    classtype:web-application-attack;)
+
+# IoT Device Exploitation Attempts
+alert tcp any any -> 10.0.1.0/24 [80,443,8080] (msg:"IoT Web Interface Brute Force"; \
+    flow:to_server; \
+    threshold: type both, track by_dst, count 20, seconds 60; \
+    priority:1; \
+    sid:2000022; rev:1; \
+    classtype:attempted-admin;)
+
+
+
+# ============================================
+# DATA EXFILTRATION DETECTION
+# ============================================
+
+# Unusual outbound traffic from IoT devices
+alert tcp 10.0.1.0/24 any -> !10.0.0.0/8 any (msg:"IoT Device Data Exfiltration Attempt"; \
+    flow:to_server; \
+    dsize:>5000; \
+    threshold: type both, track by_src, count 10, seconds 30; \
+    priority:2; \
+    sid:2000040; rev:1; \
+    classtype:policy-violation;)
+
+# Camera video stream hijacking
+alert tcp 10.0.1.5 any -> !10.0.0.0/8 any (msg:"Camera Stream External Redirect"; \
+    flow:established; \
+    threshold: type both, track by_dst, count 10, seconds 30; \
+    priority:1; \
+    sid:2000041; rev:1; \
+    classtype:policy-violation;)
+
+# ============================================
+# COMPROMISED IOT DEVICE BEHAVIOR
+# ============================================
+
+# IoT device participating in DDoS
+alert tcp 10.0.0.0/8 any -> !10.0.0.0/8 any (msg:"IoT Device Outbound DDoS Activity"; \
+    flags:S; \
+    threshold: type both, track by_src, count 50, seconds 10; \
+    priority:1; \
+    sid:2000050; rev:1; \
+    classtype:attempted-dos;)
+
+# IoT device scanning external networks
+alert tcp 10.0.0.0/8 any -> !10.0.0.0/8 any (msg:"IoT Device External Network Scan"; \
+    flags:S; \
+    threshold: type both, track by_src, count 30, seconds 30; \
+    priority:1; \
+    sid:2000051; rev:1; \
+    classtype:attempted-recon;)
+
+# ============================================
+# TESTING RULES (LOW PRIORITY)
+# ============================================
+
+# General IoT traffic monitoring (for testing)
+
+
+# Node-RED connectivity test
+alert icmp 172.16.0.0/16 any -> 10.0.1.0/24 any (msg:"Node-RED to IoT Traffic (Monitor)"; \
+    icode:0; itype:8; \
+    priority:3; \
+    sid:9000002; rev:1; \
+    classtype:misc-activity;)
